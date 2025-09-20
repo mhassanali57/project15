@@ -1,103 +1,115 @@
-import Image from "next/image";
+"use client";
+import { useState, useEffect, useRef } from "react";
 
-export default function Home() {
+type Msg = { id: string; role: "user" | "assistant"; text: string };
+
+function uid() {
+  return Math.random().toString(36).slice(2, 9);
+}
+
+export default function Page() {
+  const [input, setInput] = useState("");
+  const [messages, setMessages] = useState<Msg[]>([
+    { id: uid(), role: "assistant", text: "Hi! I’m your AI assistant. Ask me anything ✨" },
+  ]);
+  const [loading, setLoading] = useState(false);
+  const bottomRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    bottomRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [messages, loading]);
+
+  async function send() {
+    const q = input.trim();
+    if (!q) return;
+    const userMsg: Msg = { id: uid(), role: "user", text: q };
+    setMessages((m) => [...m, userMsg]);
+    setInput("");
+    setLoading(true);
+
+    try {
+      const res = await fetch("/api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ query: q }),
+      });
+
+      const data = await res.json();
+      const answer = data?.answer ?? "⚠️ No response from AI.";
+      const botMsg: Msg = { id: uid(), role: "assistant", text: answer };
+      setMessages((m) => [...m, botMsg]);
+    } catch (err) {
+      setMessages((m) => [...m, { id: uid(), role: "assistant", text: "❌ Error: Could not reach AI." }]);
+      console.error(err);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  function onKey(e: React.KeyboardEvent<HTMLInputElement>) {
+    if (e.key === "Enter" && !e.shiftKey) {
+      e.preventDefault();
+      send();
+    }
+  }
+
   return (
-    <div className="font-sans grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-8 pb-20 gap-16 sm:p-20">
-      <main className="flex flex-col gap-[32px] row-start-2 items-center sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={180}
-          height={38}
-          priority
-        />
-        <ol className="font-mono list-inside list-decimal text-sm/6 text-center sm:text-left">
-          <li className="mb-2 tracking-[-.01em]">
-            Get started by editing{" "}
-            <code className="bg-black/[.05] dark:bg-white/[.06] font-mono font-semibold px-1 py-0.5 rounded">
-              src/app/page.tsx
-            </code>
-            .
-          </li>
-          <li className="tracking-[-.01em]">
-            Save and see your changes instantly.
-          </li>
-        </ol>
-
-        <div className="flex gap-4 items-center flex-col sm:flex-row">
-          <a
-            className="rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[#383838] dark:hover:bg-[#ccc] font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 sm:w-auto"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={20}
-              height={20}
-            />
-            Deploy now
-          </a>
-          <a
-            className="rounded-full border border-solid border-black/[.08] dark:border-white/[.145] transition-colors flex items-center justify-center hover:bg-[#f2f2f2] dark:hover:bg-[#1a1a1a] hover:border-transparent font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 w-full sm:w-auto md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Read our docs
-          </a>
+    <div className="min-h-screen bg-gradient-to-br from-purple-200 via-cyan-100 to-orange-200 flex flex-col">
+      
+      {/* Navbar */}
+      <nav className="bg-white/90 backdrop-blur-md shadow-md p-4 flex justify-between items-center">
+        <h1 className="text-2xl font-bold text-purple-600">AI Chat</h1>
+        <div className="space-x-6">
+          <button className="text-gray-700 hover:text-purple-600 font-medium">Home</button>
+          <button className="text-gray-700 hover:text-purple-600 font-medium">About</button>
+          <button className="text-gray-700 hover:text-purple-600 font-medium">Contact</button>
         </div>
-      </main>
-      <footer className="row-start-3 flex gap-[24px] flex-wrap items-center justify-center">
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/file.svg"
-            alt="File icon"
-            width={16}
-            height={16}
-          />
-          Learn
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/window.svg"
-            alt="Window icon"
-            width={16}
-            height={16}
-          />
-          Examples
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/globe.svg"
-            alt="Globe icon"
-            width={16}
-            height={16}
-          />
-          Go to nextjs.org →
-        </a>
-      </footer>
+      </nav>
+
+      {/* Chatbox */}
+      <div className="flex-1 flex items-center justify-center p-4">
+        <div className="w-full max-w-2xl bg-white/90 backdrop-blur-md rounded-2xl shadow-lg flex flex-col h-[75vh]">
+          
+          {/* Chat messages */}
+          <div className="flex-1 overflow-auto p-4 space-y-3">
+            {messages.map((m) => (
+              <div key={m.id} className={`flex ${m.role === "user" ? "justify-end" : "justify-start"}`}>
+                <div
+                  className={`px-4 py-2 rounded-2xl text-sm max-w-[80%] ${
+                    m.role === "user"
+                      ? "bg-purple-500 text-white"
+                      : "bg-gray-100 text-gray-800 shadow"
+                  }`}
+                >
+                  {m.text}
+                </div>
+              </div>
+            ))}
+            {loading && <div className="text-xs text-gray-500">Thinking...</div>}
+            <div ref={bottomRef} />
+          </div>
+
+          {/* Input box */}
+          <div className="p-4 border-t bg-white rounded-b-2xl">
+            <div className="flex gap-2">
+              <input
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                onKeyDown={onKey}
+                placeholder="Type a message and press Enter..."
+                className="flex-1 px-4 py-2 rounded-xl border focus:outline-none focus:ring-2 focus:ring-purple-300"
+              />
+              <button
+                onClick={send}
+                disabled={loading}
+                className="px-4 py-2 rounded-xl bg-gradient-to-r from-cyan-500 to-orange-400 text-white font-medium hover:opacity-90 disabled:opacity-60"
+              >
+                Send
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
   );
 }
